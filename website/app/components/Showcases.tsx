@@ -466,6 +466,8 @@ export function Showcases({
                   style={
                     {
                       positionAnchor: `--cobe-${m.id}`,
+                      '--label-x': `var(--cobe-${m.id}-x)`,
+                      '--label-y': `var(--cobe-${m.id}-y)`,
                       opacity: `var(--cobe-visible-${m.id}, 0)`,
                       filter: `blur(var(--cobe-visible-${m.id}, 10px))`,
                     } as React.CSSProperties
@@ -481,6 +483,8 @@ export function Showcases({
                   style={
                     {
                       positionAnchor: `--cobe-arc-${a.id}`,
+                      '--label-x': `var(--cobe-arc-${a.id}-x)`,
+                      '--label-y': `var(--cobe-arc-${a.id}-y)`,
                       opacity: `var(--cobe-visible-arc-${a.id}, 0)`,
                       filter: `blur(var(--cobe-visible-arc-${a.id}, 10px))`,
                     } as React.CSSProperties
@@ -501,6 +505,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-${m.id}`,
+                    '--label-x': `var(--cobe-${m.id}-x)`,
+                    '--label-y': `var(--cobe-${m.id}-y)`,
                     opacity: `var(--cobe-visible-${m.id}, 0)`,
                   } as React.CSSProperties
                 }
@@ -518,6 +524,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-${m.id}`,
+                    '--label-x': `var(--cobe-${m.id}-x)`,
+                    '--label-y': `var(--cobe-${m.id}-y)`,
                     opacity: `var(--cobe-visible-${m.id}, 0)`,
                     filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                   } as React.CSSProperties
@@ -543,6 +551,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-${m.id}`,
+                    '--label-x': `var(--cobe-${m.id}-x)`,
+                    '--label-y': `var(--cobe-${m.id}-y)`,
                     opacity: `var(--cobe-visible-${m.id}, 0)`,
                     filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                   } as React.CSSProperties
@@ -567,6 +577,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-${m.id}`,
+                    '--label-x': `var(--cobe-${m.id}-x)`,
+                    '--label-y': `var(--cobe-${m.id}-y)`,
                     opacity: `var(--cobe-visible-${m.id}, 0)`,
                     filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                     '--polaroid-rotate': `${m.rotate}deg`,
@@ -587,6 +599,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-${m.id}`,
+                    '--label-x': `var(--cobe-${m.id}-x)`,
+                    '--label-y': `var(--cobe-${m.id}-y)`,
                     opacity: `var(--cobe-visible-${m.id}, 0)`,
                     filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                     '--delay': `${m.delay}s`,
@@ -608,6 +622,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-${m.id}`,
+                    '--label-x': `var(--cobe-${m.id}-x)`,
+                    '--label-y': `var(--cobe-${m.id}-y)`,
                     opacity: `var(--cobe-visible-${m.id}, 0)`,
                     filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                   } as React.CSSProperties
@@ -633,6 +649,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-${m.id}`,
+                    '--label-x': `var(--cobe-${m.id}-x)`,
+                    '--label-y': `var(--cobe-${m.id}-y)`,
                     opacity: `var(--cobe-visible-${m.id}, 0)`,
                     filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                   } as React.CSSProperties
@@ -656,6 +674,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-arc-${a.id}`,
+                    '--label-x': `var(--cobe-arc-${a.id}-x)`,
+                    '--label-y': `var(--cobe-arc-${a.id}-y)`,
                     opacity: `var(--cobe-visible-arc-${a.id}, 0)`,
                     // filter: `blur(calc((1 - var(--cobe-visible-arc-${a.id}, 0)) * 8px))`,
                   } as React.CSSProperties
@@ -674,6 +694,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-${m.id}`,
+                    '--label-x': `var(--cobe-${m.id}-x)`,
+                    '--label-y': `var(--cobe-${m.id}-y)`,
                     opacity: `var(--cobe-visible-${m.id}, 0)`,
                     filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                     '--label-color': m.color,
@@ -694,6 +716,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-${m.id}`,
+                    '--label-x': `var(--cobe-${m.id}-x)`,
+                    '--label-y': `var(--cobe-${m.id}-y)`,
                     opacity: `var(--cobe-visible-${m.id}, 0)`,
                     filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                   } as React.CSSProperties
@@ -713,6 +737,8 @@ export function Showcases({
                   style={
                     {
                       positionAnchor: `--cobe-${m.id}`,
+                      '--label-x': `var(--cobe-${m.id}-x)`,
+                      '--label-y': `var(--cobe-${m.id}-y)`,
                       opacity: `var(--cobe-visible-${m.id}, 0)`,
                       filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                     } as React.CSSProperties
@@ -734,6 +760,8 @@ export function Showcases({
                   style={
                     {
                       positionAnchor: `--cobe-arc-${t.id}`,
+                      '--label-x': `var(--cobe-arc-${t.id}-x)`,
+                      '--label-y': `var(--cobe-arc-${t.id}-y)`,
                       opacity: `var(--cobe-visible-arc-${t.id}, 0)`,
                       filter: `blur(calc((1 - var(--cobe-visible-arc-${t.id}, 0)) * 8px))`,
                     } as React.CSSProperties
@@ -754,6 +782,8 @@ export function Showcases({
                 style={
                   {
                     positionAnchor: `--cobe-${m.id}`,
+                    '--label-x': `var(--cobe-${m.id}-x)`,
+                    '--label-y': `var(--cobe-${m.id}-y)`,
                     opacity: `var(--cobe-visible-${m.id}, 0)`,
                     filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                   } as React.CSSProperties
