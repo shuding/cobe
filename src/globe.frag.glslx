@@ -107,8 +107,9 @@ void fragment() {
     vec3 gP = nearestFibonacciLattice(p * rot, dis);
 
     float gPhi = asin(gP.y);
-    float gTheta = acos(-gP.x / cos(gPhi));
-    if (gP.z < 0.0) gTheta = -gTheta;
+    // atan avoids dividing by cos(gPhi), whose rounding pushed acos out of
+    // [-1, 1] on the 0°/180° meridians and dropped a line of dots.
+    float gTheta = atan(gP.z, -gP.x);
 
     float mapColor = max(texture2D(uTexture, vec2(((gTheta * 0.5) / PI), -(gPhi / PI + 0.5))).x, mapBaseBrightness);
 
