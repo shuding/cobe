@@ -1869,7 +1869,10 @@ code {
   border-radius: 0;
 }
 
-.flat-slider {
+.flat-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   position: fixed;
   bottom: 1.5rem;
   left: 50%;

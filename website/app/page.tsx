@@ -125,7 +125,7 @@ const apiOptions = [
   {
     name: 'arcs',
     type: 'Arc[]',
-    desc: '{ from: [lat, lon], to: [lat, lon], color?, id? }',
+    desc: '{ from: [lat, lon], to: [lat, lon], color?, id?, progress? }',
   },
   { name: 'arcColor', type: '[r,g,b]', desc: 'Default arc color, values 0-1' },
   { name: 'arcWidth', type: 'number', desc: 'Arc line thickness (0.1 to 2)' },
@@ -478,6 +478,7 @@ function InlinePlayground() {
   const [markerSize, setMarkerSize] = useState(0.04)
   const [markerElevation, setMarkerElevation] = useState(0)
   const [showArcs, setShowArcs] = useState(true)
+  const [animateArcs, setAnimateArcs] = useState(false)
   const [arcHeight, setArcHeight] = useState(0.25)
   const [arcWidth, setArcWidth] = useState(0.4)
   const [autoRotate, setAutoRotate] = useState(false)
@@ -497,6 +498,7 @@ function InlinePlayground() {
     markerSize,
     markerElevation,
     showArcs,
+    animateArcs,
     arcHeight,
     arcWidth,
     autoRotate,
@@ -523,6 +525,7 @@ function InlinePlayground() {
       markerSize,
       markerElevation,
       showArcs,
+      animateArcs,
       arcHeight,
       arcWidth,
       autoRotate,
@@ -547,6 +550,7 @@ function InlinePlayground() {
     markerSize,
     markerElevation,
     showArcs,
+    animateArcs,
     arcHeight,
     arcWidth,
     autoRotate,
@@ -642,7 +646,21 @@ function InlinePlayground() {
         glowColor: s.glowColor,
         markerElevation: s.markerElevation,
         markers: s.markers.map((m) => ({ ...m, size: s.markerSize })),
-        arcs: s.showArcs ? s.arcs : [],
+        arcs: !s.showArcs
+          ? []
+          : s.animateArcs
+            ? s.arcs.map((arc, i) => {
+                // Draw in, then erase from the start, staggered per arc
+                const p = (performance.now() / 3000 + i * 0.15) % 1
+                return {
+                  ...arc,
+                  progress: [Math.max(0, 2 * p - 1), Math.min(1, 2 * p)] as [
+                    number,
+                    number,
+                  ],
+                }
+              })
+            : s.arcs,
         arcHeight: s.arcHeight,
         arcWidth: s.arcWidth,
       })
@@ -926,6 +944,16 @@ function InlinePlayground() {
                 onChange={(e) => setShowArcs(e.target.checked)}
               />
               Show Arcs
+            </label>
+          </div>
+          <div className='playground-control'>
+            <label>
+              <input
+                type='checkbox'
+                checked={animateArcs}
+                onChange={(e) => setAnimateArcs(e.target.checked)}
+              />
+              Animate Arcs
             </label>
           </div>
           <div className='playground-control'>

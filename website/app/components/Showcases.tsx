@@ -27,9 +27,12 @@ import {
 
 export function Showcases({
   flatten = 0,
+  arcProgress = 1,
   wide = false,
 }: {
   flatten?: number
+  // How much of each arc is drawn, 0 to 1
+  arcProgress?: number
   // 2:1 canvas, the flat map's own aspect ratio
   wide?: boolean
 }) {
@@ -38,9 +41,11 @@ export function Showcases({
   const showcaseRef = useRef<ShowcaseKey>('default')
   const [expanded, setExpanded] = useState<string | null>(null)
   const flattenRef = useRef(flatten)
+  const arcProgressRef = useRef(arcProgress)
   useEffect(() => {
     flattenRef.current = flatten
-  }, [flatten])
+    arcProgressRef.current = arcProgress
+  }, [flatten, arcProgress])
   const progressBarRef = useRef<HTMLSpanElement>(null)
   const pointerInteracting = useRef<{ x: number; y: number } | null>(null)
   const lastPointer = useRef<{ x: number; y: number; t: number } | null>(null)
@@ -300,12 +305,17 @@ export function Showcases({
       return cachedMarkers
     }
 
-    const getArcs = () => {
+    const getShowcaseArcs = () => {
       const s = showcaseRef.current
       if (s === 'default') return defaultArcs
       if (s === 'flights') return flightArcsData
       if (s === 'cdn') return cdnArcsData
       return emptyArcs
+    }
+    const getArcs = () => {
+      const arcs = getShowcaseArcs()
+      const progress = arcProgressRef.current
+      return progress < 1 ? arcs.map((arc) => ({ ...arc, progress })) : arcs
     }
 
     const dpr = Math.min(

@@ -132,6 +132,25 @@ observer.observe(canvasRef.current)`,
       '`mapSamples` has the biggest performance impact. Start with 8000-16000 and increase for hero sections. Cap `devicePixelRatio` at 2.',
   },
   {
+    key: 'arcs',
+    name: 'Animated Arcs',
+    code: `// progress: 0 to 1 draws an arc in from its start
+// [start, end] draws just that part, e.g. a moving segment
+function animate() {
+  const p = (performance.now() / 3000) % 1
+  globe.update({
+    arcs: arcs.map((arc) => ({
+      ...arc,
+      progress: [Math.max(0, 2 * p - 1), Math.min(1, 2 * p)],
+    })),
+  })
+  requestAnimationFrame(animate)
+}
+animate()`,
+    description:
+      'Set `progress` on an arc to draw part of it. A number draws from the start, so animating it from 0 to 1 draws the arc in; a `[start, end]` range draws a segment, so sliding both ends forward sends a pulse along the arc. The arc label anchor shows once the drawn part reaches the middle.',
+  },
+  {
     key: 'cleanup',
     name: 'Cleanup',
     code: `// createGlobe returns { update, destroy }

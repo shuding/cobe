@@ -21,6 +21,7 @@ attribute float aArcHeight;
 attribute float aArcWidth;
 attribute vec3 aArcColor;
 attribute float aHasColor;
+attribute vec2 aArcProgress;
 
 // Uniforms
 uniform float phi;
@@ -84,8 +85,10 @@ void vertex() {
   vec3 fromV = rot * aArcFrom;
   lonRef = atan(fromV.x, fromV.z);
 
+  // Only the progress range is drawn: spread the strip's vertices over it
+  float t = mix(aArcProgress.x, aArcProgress.y, aPosition.x);
+
   // Screen-space tangent by finite difference, since the morph is nonlinear
-  float t = aPosition.x;
   vec3 next = project(rot * bezierPoint(from, mid, to, t + 0.001));
   vec3 point = project(rot * bezierPoint(from, mid, to, t));
 

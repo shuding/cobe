@@ -171,6 +171,7 @@ export default (canvas, opts) => {
     ARC_aArcWidth,
     ARC_aArcColor,
     ARC_aHasColor,
+    ARC_aArcProgress,
   ])
 
   // Globe attribute
@@ -237,6 +238,15 @@ export default (canvas, opts) => {
   }
 
   /**
+   * Drawn range of an arc: `progress` is an end point (drawn from the start)
+   * or a [start, end] range, from 0 at `from` to 1 at `to`
+   * @returns {[number, number]}
+   */
+  function progressRange({ progress }) {
+    return progress?.length ? progress : [0, progress ?? 1]
+  }
+
+  /**
    * Update arc instance data
    */
   // Track valid arc count (arcs with resolved endpoints)
@@ -246,8 +256,8 @@ export default (canvas, opts) => {
     arcs = newArcs
     validArcCount = arcs.length
 
-    // 12 floats per arc: from(3), to(3), height, width, color(3), hasColor
-    const arcData = new Float32Array(arcs.length * 12)
+    // 14 floats per arc: from(3), to(3), height, width, color(3), hasColor, progress(2)
+    const arcData = new Float32Array(arcs.length * 14)
 
     arcs.forEach((arc, i) => {
       arcData.set(
@@ -258,8 +268,9 @@ export default (canvas, opts) => {
           arcWidth * 0.005,
           ...(arc.color || [0, 0, 0]),
           arc.color ? 1 : 0,
+          ...progressRange(arc),
         ],
-        i * 12,
+        i * 14,
       )
     })
 
@@ -355,10 +366,14 @@ export default (canvas, opts) => {
       0.25 * (GLOBE_R + markerElevation) +
       (0.5 * (GLOBE_R + arcHeight + markerElevation)) / len
     const fromV = rotate(fromDir)
-    return toScreen(
+    const pos = toScreen(
       rotate([midSum[0] * s, midSum[1] * s, midSum[2] * s]),
       Math.atan2(fromV[0], fromV[2]),
     )
+    // Hidden until the drawn part of the arc reaches its midpoint
+    const [start, end] = progressRange(arc)
+    pos.visible &&= start <= 0.5 && end >= 0.5
+    return pos
   }
 
   /**
@@ -522,7 +537,7 @@ export default (canvas, opts) => {
 
       // Bind instance buffer
       gl.bindBuffer(gl.ARRAY_BUFFER, arcInstanceBuffer)
-      const arcStride = 12 * 4 // 12 floats * 4 bytes
+      const arcStride = 14 * 4 // 14 floats * 4 bytes
 
       setupInstancedAttribute(arcAttribs[ARC_aArcFrom], 3, arcStride, 0, 1)
       setupInstancedAttribute(arcAttribs[ARC_aArcTo], 3, arcStride, 12, 1)
@@ -530,6 +545,7 @@ export default (canvas, opts) => {
       setupInstancedAttribute(arcAttribs[ARC_aArcWidth], 1, arcStride, 28, 1)
       setupInstancedAttribute(arcAttribs[ARC_aArcColor], 3, arcStride, 32, 1)
       setupInstancedAttribute(arcAttribs[ARC_aHasColor], 1, arcStride, 44, 1)
+      setupInstancedAttribute(arcAttribs[ARC_aArcProgress], 2, arcStride, 48, 1)
 
       // Set uniforms
       gl.uniform1f(arcUniforms[ARC_phi], phi)

@@ -10,6 +10,11 @@ export interface Arc {
   to: [number, number]
   color?: [number, number, number]
   id?: string
+  /**
+   * How much of the arc is drawn, from 0 at `from` to 1 at `to` (default 1).
+   * A number draws from the start; a [start, end] range draws a segment.
+   */
+  progress?: number | [number, number]
 }
 
 export interface COBEOptions {
