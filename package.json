@@ -1,6 +1,6 @@
 {
   "name": "cobe",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "type": "module",
   "main": "./dist/index.esm.js",
   "files": [
@@ -22,5 +22,8 @@
     "terser": "^5.46.0",
     "typescript": "^4.5.4"
   },
-  "packageManager": "pnpm@8.7.0+sha512.1d61f8c10e8a5a5dbfbddea0f1f5efb7dbd5177223073aec953cf230aa46416884b9427a6421dba78f28ad0f93fbede38ba57083237b350243de6b1e3a8ce71d"
+  "workspaces": [
+    "website"
+  ],
+  "packageManager": "npm@11.21.3"
 }
