@@ -52,6 +52,8 @@ export default (canvas, opts) => {
 
   if (!gl) return { destroy: () => {}, update: () => {} }
 
+  let destroyed = false
+
   const instExt = webgl2 ? null : gl.getExtension('ANGLE_instanced_arrays')
 
   // Device pixel ratio
@@ -370,6 +372,8 @@ export default (canvas, opts) => {
    * @param {Object} state - State updates to apply
    */
   function update(state) {
+    if (destroyed) return
+
     // Update state from provided values
     if (state.phi != UNDEFINED) phi = state.phi
     if (state.theta != UNDEFINED) theta = state.theta
@@ -610,9 +614,15 @@ export default (canvas, opts) => {
   return {
     update,
     destroy: () => {
+      if (destroyed) return
+      destroyed = true
       image.onload = null
-      gl.deleteTexture(texture)
+
+      const maxAttribs = gl.getParameter(gl.MAX_VERTEX_ATTRIBS)
+      for (let i = 0; i < maxAttribs; i++) gl.disableVertexAttribArray(i)
+
       // Clean up WebGL resources
+      gl.deleteTexture(texture)
       gl.deleteBuffer(quadBuffer)
       gl.deleteBuffer(arcSegmentBuffer)
       gl.deleteBuffer(markerInstanceBuffer)
