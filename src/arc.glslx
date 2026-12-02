@@ -1,12 +1,14 @@
 // Combined arc shaders for consistent varying renaming
 
 const float GLOBE_R = 0.8;
+const float PI = 3.141593;
 
 // Shared varyings between vertex and fragment
 varying vec3 vArcColor;
 varying float vHasColor;
 varying float vDepth;
 varying float vRadialDist;
+varying float vLon;
 
 // Vertex shader
 export void vertex();
@@ -27,6 +29,7 @@ uniform vec2 uResolution;
 uniform float scale;
 uniform vec2 offset;
 uniform float markerElevation;
+uniform float flatten;
 
 mat3 rotate(float theta, float phi) {
   float cx = cos(theta);
@@ -45,13 +48,29 @@ vec3 bezierPoint(vec3 p0, vec3 p1, vec3 p2, float t) {
   return u * u * p0 + 2.0 * u * t * p1 + t * t * p2;
 }
 
-vec3 bezierTangent(vec3 p0, vec3 p1, vec3 p2, float t) {
-  float u = 1.0 - t;
-  return 2.0 * u * (p1 - p0) + 2.0 * t * (p2 - p1);
+float s;
+float cT;
+float sT;
+float lonRef;
+
+// Screen position (xy) and facing (z) of a yawed point on the flattened,
+// tilted surface (see globe.frag.glslx). Longitude is unwrapped around lonRef
+// so an arc stays continuous across the map edge.
+vec3 project(vec3 v) {
+  float h = length(v), R = GLOBE_R / s;
+  vLon = lonRef + mod(atan(v.x, v.z) - lonRef + PI, 2.0 * PI) - PI;
+  float a = s * asin(clamp(v.y / h, -1.0, 1.0)), b = s * vLon;
+  vec3 n = vec3(cos(a) * sin(b), sin(a), cos(a) * cos(b)) * (R + h - GLOBE_R);
+  return vec3(n.x, cT * n.y - sT * (n.z + GLOBE_R - R), sT * n.y + cT * n.z);
 }
 
 void vertex() {
-  mat3 rot = rotate(theta, phi);
+  // Yaw only; tilt is applied after flattening
+  mat3 rot = rotate(0.0, phi);
+  s = max(1.0 - flatten, 0.01);
+  float tilt = theta * s;
+  cT = cos(tilt);
+  sT = sin(tilt);
 
   float endpointR = GLOBE_R + markerElevation;
   vec3 from = aArcFrom * endpointR;
@@ -62,27 +81,24 @@ void vertex() {
   vec3 midDir = midLen > 0.001 ? midSum / midLen : vec3(0.0, 1.0, 0.0);
   vec3 mid = midDir * (GLOBE_R + aArcHeight);
 
+  vec3 fromV = rot * aArcFrom;
+  lonRef = atan(fromV.x, fromV.z);
+
+  // Screen-space tangent by finite difference, since the morph is nonlinear
   float t = aPosition.x;
-  vec3 arcPoint = bezierPoint(from, mid, to, t);
+  vec3 next = project(rot * bezierPoint(from, mid, to, t + 0.001));
+  vec3 point = project(rot * bezierPoint(from, mid, to, t));
 
-  vec3 rotatedPoint = rot * arcPoint;
-
-  // Simple screen-space perpendicular for ribbon width
-  // Project tangent to screen space and rotate 90 degrees
-  vec3 rawTangent = bezierTangent(from, mid, to, t);
-  vec3 rotatedTangent = rot * rawTangent;
-
-  // Screen-space tangent (just xy components)
-  vec2 screenTangent = rotatedTangent.xy;
+  vec2 screenTangent = next.xy - point.xy;
   float screenTangentLen = length(screenTangent);
 
   // Perpendicular in screen space (rotate 90 degrees)
-  vec2 screenPerp = screenTangentLen > 0.001
+  vec2 screenPerp = screenTangentLen > 0.0
     ? vec2(-screenTangent.y, screenTangent.x) / screenTangentLen
     : vec2(1.0, 0.0);
 
   float aspect = uResolution.x / uResolution.y;
-  vec2 baseScreenPos = rotatedPoint.xy * vec2(1.0 / aspect, 1.0) * scale + offset * vec2(1.0, -1.0) * scale / uResolution;
+  vec2 baseScreenPos = point.xy * vec2(1.0 / aspect, 1.0) * scale + offset * vec2(1.0, -1.0) * scale / uResolution;
 
   // Offset in screen space
   vec2 screenPos = baseScreenPos + screenPerp * aArcWidth * aPosition.y * scale;
@@ -91,8 +107,11 @@ void vertex() {
 
   vArcColor = aArcColor;
   vHasColor = aHasColor;
-  vDepth = rotatedPoint.z;
-  vRadialDist = length(rotatedPoint.xy);
+  vDepth = point.z;
+  vRadialDist = length(point.xy - vec2(0.0, sT * (GLOBE_R / s - GLOBE_R))) * s / GLOBE_R;
+  // Past the map edge only matters once the surface is open (s < 0.5);
+  // before that, the back of the surface hides it.
+  vLon = s < 0.5 ? abs(vLon) / PI : 0.0;
 }
 
 // Fragment shader
@@ -102,7 +121,9 @@ uniform vec3 arcColor;
 
 void fragment() {
   // Discard fragments behind the globe AND within the sphere's projected area
-  if (vDepth < 0.0 && vRadialDist < GLOBE_R) discard;
+  if (vDepth < 0.0 && vRadialDist < 1.0) discard;
+  // Discard past the left/right edge of the flattened map
+  if (vLon > 1.0) discard;
 
   vec3 col = vHasColor > 0.5 ? vArcColor : arcColor;
   gl_FragColor = vec4(col, 1.0);
