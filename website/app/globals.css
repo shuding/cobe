@@ -1851,3 +1851,32 @@ code {
 }
 
 
+
+/* ── /flat ─────────────────────────────── */
+
+.hero.showcases-wide {
+  max-width: 1100px;
+}
+
+.showcases-wide .showcases-globe {
+  max-width: none;
+  aspect-ratio: 2;
+}
+
+.showcases-wide .showcases-canvas {
+  display: block;
+  aspect-ratio: 2;
+  border-radius: 0;
+}
+
+.flat-slider {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(320px, calc(100% - 32px));
+  padding: 0.75rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  z-index: 10;
+}

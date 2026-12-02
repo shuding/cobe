@@ -38,6 +38,8 @@ export interface COBEOptions {
   arcWidth?: number
   arcHeight?: number
   markerElevation?: number
+  /** Unrolls the globe into a flat map: 0 is a globe, 1 is a flat map. */
+  flatten?: number
 }
 
 export interface Globe {

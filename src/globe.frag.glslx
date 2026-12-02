@@ -9,6 +9,7 @@ uniform vec3 baseColor;
 uniform vec3 glowColor;
 uniform vec4 renderParams;    // (dotsBrightness, diffuse, dark, opacity)
 uniform float mapBaseBrightness;
+uniform float flatten;        // 0 = globe, 1 = flat equirectangular map
 uniform sampler2D uTexture;
 
 const float sqrt5 = 2.236068;
@@ -31,25 +32,32 @@ mat3 rotate(float theta, float phi) {
   );
 }
 
-vec3 nearestFibonacciLattice(vec3 p, out float m) {
-  p = p.xzy;
+float s;
 
-  float k = max(2.0, floor(log2(sqrt5 * dots * PI * (1.0 - p.z * p.z)) * 0.72021));
+// Nearest dot to the surface point with unit normal n (untilted) and lattice
+// longitude lon. The dots are a Fibonacci lattice in (F, lon), where
+// F = sin(s * lat) / s is the flattened surface's equal-area latitude (sin(lat)
+// on the globe), so they stay evenly spaced at any flatten amount.
+// Returns the dot's (lattice longitude, latitude) and its distance in m.
+vec2 nearestFibonacciLattice(vec3 n, float lon, out float m) {
+  float k = max(2.0, floor(log2(sqrt5 * dots * PI * (1.0 - n.y * n.y)) * 0.72021));
 
   vec2 f = floor(pow(kPhi, k) / sqrt5 * vec2(1.0, kPhi) + 0.5);
   vec2 br1 = fract((f + 1.0) * (kPhi - 1.0)) * kTau - 3.883222;
   vec2 br2 = -2.0 * f;
-  vec2 sp = vec2(atan(p.y, p.x), p.z - 1.0);
+  vec2 sp = vec2(lon, n.y / s - 1.0);
   vec2 c = floor(vec2(br2.y * sp.x - br1.y * (sp.y * dots + 1.0), -br2.x * sp.x + br1.x * (sp.y * dots + 1.0)) / (br1.x * br2.y - br2.x * br1.y));
 
-  float mindist = PI;
-  vec3 minip;
-  for (float s = 0.0; s < 4.0; s += 1.0) {
-    vec2 o = vec2(mod(s, 2.0), floor(s * 0.5));
+  float mindist = 9.0;
+  vec2 nearest;
+  for (float i = 0.0; i < 4.0; i += 1.0) {
+    vec2 o = vec2(mod(i, 2.0), floor(i * 0.5));
     float idx = dot(f, c + o);
-    if (idx > dots) continue;
 
-    float a = idx, b = 0.0;
+    float sinA = s * (1.0 - 2.0 * idx * byDots);
+    if (abs(sinA) > sin(s * PI * 0.5)) continue;
+    // Negative idx (F > 1, only when flattening) mirrors: angles only matter mod 2pi
+    float a = abs(idx), b = 0.0;
     if (a >= 16384.0) a -= 16384.0, b += 0.868872;
     if (a >= 8192.0) a -= 8192.0, b += 0.934436;
     if (a >= 4096.0) a -= 4096.0, b += 0.467218;
@@ -66,22 +74,19 @@ vec3 nearestFibonacciLattice(vec3 p, out float m) {
     if (a >= 2.0) a -= 2.0, b += 0.236068;
     if (a >= 1.0) a -= 1.0, b += 0.618034;
 
-    float theta = fract(b) * kTau;
-
-    float cosphi = 1.0 - 2.0 * idx * byDots;
-    float sinphi = sqrt(1.0 - cosphi * cosphi);
-    vec3 sample = vec3(cos(theta) * sinphi, sin(theta) * sinphi, cosphi);
-
-    float dist = length(p - sample);
+    float cosA = sqrt(1.0 - sinA * sinA);
+    float dotLon = fract(b) * sign(idx) * kTau;
+    b = atan(n.x, n.z) + s * (mod(dotLon - lon + PI, kTau) - PI);
+    float dist = length(n - vec3(cosA * sin(b), sinA, cosA * cos(b)));
 
     if (dist < mindist) {
       mindist = dist;
-      minip = sample;
+      nearest = vec2(dotLon, asin(sinA) / s);
     }
   }
 
-  m = mindist;
-  return minip.xzy;
+  m = mindist / s;
+  return nearest;
 }
 
 void fragment() {
@@ -97,21 +102,26 @@ void fragment() {
 
   vec4 color = vec4(0.0);
 
-  if (l <= r*r) {
+  // The surface is a sphere of radius 1/s touching the globe's front, with
+  // angles scaled by s: the globe at s = 1, an equirectangular map as s -> 0.
+  // It's ray-cast untilted, then tilted, and tilt fades out as it flattens.
+  s = max(1.0 - flatten, 0.01);
+  float tilt = rotation.y * s;
+  vec2 d = uv / r - vec2(0.0, sin(tilt) * (1.0 / s - 1.0));
+  float disc = 1.0 - dot(d, d) * s * s;
+  vec3 n = vec3(d * s, sqrt(disc));
+  float dotNL = n.z;
+  n = n * rotate(tilt, 0.0);
+  float b = atan(n.x, n.z);
+
+  if (disc >= 0.0 && abs(n.y) <= sin(s * PI * 0.5) && abs(b) <= s * PI) {
     float dis;
     vec4 layer = vec4(0.0);
-    vec3 p = normalize(vec3(uv, sqrt(r*r - l)));
-    mat3 rot = rotate(rotation.y, rotation.x);
-    float dotNL = p.z;
 
-    vec3 gP = nearestFibonacciLattice(p * rot, dis);
+    // Lattice longitude: view longitude with the yaw (phi) undone
+    vec2 g = nearestFibonacciLattice(n, mod(rotation.x - b / s + PI * 1.5, kTau) - PI, dis);
 
-    float gPhi = asin(gP.y);
-    // atan avoids dividing by cos(gPhi), whose rounding pushed acos out of
-    // [-1, 1] on the 0°/180° meridians and dropped a line of dots.
-    float gTheta = atan(gP.z, -gP.x);
-
-    float mapColor = max(texture2D(uTexture, vec2(((gTheta * 0.5) / PI), -(gPhi / PI + 0.5))).x, mapBaseBrightness);
+    float mapColor = max(texture2D(uTexture, vec2(0.5 - g.x / kTau, -(g.y / PI + 0.5))).x, mapBaseBrightness);
 
     float sample = mapColor
       * smoothstep(0.008, 0.0, dis) // v
@@ -123,11 +133,10 @@ void fragment() {
     , 1.0);
 
     color += layer * (1.0 + renderParams.w) * 0.5;
-
-    glowFactor = (1.0 - l) * (1.0 - l) * smoothstep(0.0, 1.0, 0.2 / (l - r*r));
-  } else {
+  } else if (l > r*r) {
     float outD = sqrt(0.2 / (l - r*r));
-    glowFactor = smoothstep(0.5, 1.0, outD / (outD + 1.0));
+    // The halo belongs to the sphere silhouette; fade it out as it flattens.
+    glowFactor = smoothstep(0.5, 1.0, outD / (outD + 1.0)) * s;
   }
 
   gl_FragColor = color + vec4(glowFactor * glowColor, glowFactor);

@@ -19,24 +19,25 @@ uniform vec2 uResolution;
 uniform float scale;
 uniform vec2 offset;
 uniform float markerElevation;
+uniform float flatten;
 
 void vertex() {
-  float cx = cos(theta), sx = sin(theta);
-  float cy = cos(phi), sy = sin(phi);
-  vec3 p = aMarkerPos * (0.8 + markerElevation);
-  vec3 rp = vec3(
-    cy * p.x + sy * p.z,
-    sy * sx * p.x + cx * p.y - cy * sx * p.z,
-    -sy * cx * p.x + sx * p.y + cy * cx * p.z
-  );
+  // Yaw, place on the flattened surface, then tilt (see globe.frag.glslx)
+  float f = max(1.0 - flatten, 0.01), R = 0.8 / f, tilt = theta * f;
+  float cy = cos(phi), sy = sin(phi), cT = cos(tilt), sT = sin(tilt);
+  vec3 p = aMarkerPos;
+  float a = f * asin(p.y), b = f * atan(cy * p.x + sy * p.z, cy * p.z - sy * p.x);
+  vec3 n = vec3(cos(a) * sin(b), sin(a), cos(a) * cos(b)) * (R + markerElevation);
+  vec2 xy = vec2(n.x, cT * n.y - sT * (n.z + 0.8 - R));
 
-  if (rp.z < 0.0 && length(rp.xy) < 0.8) {
+  // Hidden behind the surface: facing away and inside its silhouette
+  if (sT * n.y + cT * n.z < 0.0 && length(xy - vec2(0.0, sT * (R - 0.8))) < R) {
     gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
     return;
   }
 
   float ia = uResolution.y / uResolution.x;
-  vec2 pos = (rp.xy + aPosition * aMarkerSize * 2.0) * vec2(ia, 1.0) * scale + offset * vec2(1.0, -1.0) * scale / uResolution;
+  vec2 pos = (xy + aPosition * aMarkerSize * 2.0) * vec2(ia, 1.0) * scale + offset * vec2(1.0, -1.0) * scale / uResolution;
   gl_Position = vec4(pos, 0.0, 1.0);
 
   vUV = aPosition;
