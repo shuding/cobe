@@ -82,9 +82,12 @@ arcs: [
     from: [37.7595, -122.4367],
     to: [35.6762, 139.6503],
     color: [1, 0.5, 0.5], // optional, uses arcColor if not set
+    progress: 1, // optional, how much is drawn: 0 to 1, or a [start, end] range
   },
 ]
 ```
+
+Animate `progress` to draw arcs in (`0` to `1`), or slide a `[start, end]` range along them for a moving pulse.
 
 ## Flat Map
 
