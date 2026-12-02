@@ -24,10 +24,10 @@ export const metadata: Metadata = {
     default: 'COBE',
     template: '%s - COBE',
   },
-  description: 'The 5KB WebGL globe',
+  description: 'The 6KB WebGL globe',
   openGraph: {
     title: 'COBE',
-    description: 'The 5KB WebGL globe',
+    description: 'The 6KB WebGL globe',
     images: [
       'https://repository-images.githubusercontent.com/429536908/62a4e686-8613-4b45-b7bb-fa35b558ae8e',
     ],

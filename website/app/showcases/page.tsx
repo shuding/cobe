@@ -148,7 +148,7 @@ function ShowcaseGlobe({
                 </defs>
                 <text className='orbit-text'>
                   <textPath href={`#orbitPath-${instanceKey}`}>
-                    {'The 5KB Globe Lib · '.repeat(10)}
+                    {'The 6KB Globe Lib · '.repeat(10)}
                   </textPath>
                 </text>
               </svg>

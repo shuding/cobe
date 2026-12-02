@@ -440,7 +440,7 @@ export function Showcases({
                   </defs>
                   <text className='orbit-text'>
                     <textPath href='#showcaseOrbitPath'>
-                      {'The 5KB Globe Lib · '.repeat(10)}
+                      {'The 6KB Globe Lib · '.repeat(10)}
                     </textPath>
                   </text>
                 </svg>
@@ -815,7 +815,7 @@ export function Showcases({
           </div>
         </div>
       </div>
-      <p className='hero-tagline'>COBE: The 5KB WebGL globe</p>
+      <p className='hero-tagline'>COBE: The 6KB WebGL globe</p>
       <div className='hero-links'>
         <a
           href='https://github.com/shuding/cobe'

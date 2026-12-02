@@ -2,7 +2,7 @@
 
 <p align="center">Use any DOM element as bindable markers.<br/>CSS transitions, animations, filters, interactivity, all just work.</p>
 
-<p align="center">High perf, zero deps, ~5KB.</p>
+<p align="center">High perf, zero deps, ~6KB.</p>
 
 <p align="center">
   <video src="ideas-1_4x.mp4" poster="card.png" autoplay loop muted playsinline width="600"></video>
@@ -59,6 +59,7 @@ const globe = createGlobe(canvas, {
   arcWidth: 0.5,
   arcHeight: 0.3,
   markerElevation: 0.02,
+  flatten: 0, // 0 = globe, 1 = flat map
   onRender: (state) => {
     // Called on every animation frame.
     // `state` will be an empty object, return updated params.
@@ -84,6 +85,10 @@ arcs: [
   },
 ]
 ```
+
+## Flat Map
+
+`flatten` unrolls the globe into a flat map, from `0` (globe) to `1` (flat). Animate it with `globe.update({ flatten })` to transition between the two. The map scales to fit the canvas, a 2:1 canvas fits it best, and tilt (`theta`) fades out as it flattens so the flat map stays north-up. Markers, arcs and anchors follow along.
 
 ## Bindable Markers & Arcs
 
