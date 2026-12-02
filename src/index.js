@@ -610,12 +610,25 @@ export default (canvas, opts) => {
   // Initialize
   update({ markers, arcs })
 
+  // Legacy onRender support
+  let rafId = 0
+  if (opts.onRender && typeof requestAnimationFrame === 'function') {
+    const renderFrame = () => {
+      const state = {}
+      opts.onRender(state)
+      update(state)
+      rafId = requestAnimationFrame(renderFrame)
+    }
+    rafId = requestAnimationFrame(renderFrame)
+  }
+
   // Return public API
   return {
     update,
     destroy: () => {
       if (destroyed) return
       destroyed = true
+      if (rafId) cancelAnimationFrame(rafId)
       image.onload = null
 
       const maxAttribs = gl.getParameter(gl.MAX_VERTEX_ATTRIBS)

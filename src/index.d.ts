@@ -31,6 +31,7 @@ export interface COBEOptions {
   offset?: [number, number]
   scale?: number
   context?: WebGLContextAttributes
+  onRender?: (state: Partial<COBEOptions>) => void
 
   // New in v2
   arcs?: Arc[]
