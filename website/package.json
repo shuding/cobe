@@ -4,18 +4,18 @@
   "description": "",
   "dependencies": {
     "cobe": "file:..",
-    "geist": "^1.4.1",
-    "leva": "^0.9.34",
-    "next": "^16.1.6",
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0",
-    "react-spring": "^9.4.4",
-    "sugar-high": "^0.9.5"
+    "geist": "^1.9.2",
+    "leva": "^0.10.1",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-spring": "^10.0.4",
+    "sugar-high": "^2.7.0"
   },
   "devDependencies": {
-    "@types/react": "^18.0.0",
-    "@types/react-dom": "^18.0.0",
-    "typescript": "^5.0.0"
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
   },
   "scripts": {
     "build": "next build",
