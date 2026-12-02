@@ -11,9 +11,22 @@ export function createAnchorManager(wrapper) {
   const arcAnchors = {}
   const visibilityVars = {}
 
+  // Write inline style to parent, not :root
+  const host = wrapper.parentElement || wrapper
+
   // Create a style tag for :root CSS variables
   const styleEl = document.createElement('style')
   document.head.append(styleEl)
+
+  function setPosition(name, position) {
+    host.style.setProperty(name + '-x', position.x * 100 + '%')
+    host.style.setProperty(name + '-y', position.y * 100 + '%')
+  }
+
+  function removePosition(name) {
+    host.style.removeProperty(name + '-x')
+    host.style.removeProperty(name + '-y')
+  }
 
   function updateStyleTag() {
     let vars = ''
@@ -59,6 +72,8 @@ export function createAnchorManager(wrapper) {
 
       updateAnchor(markerAnchors, key, `--cobe-${key}`, pos)
 
+      setPosition('--cobe-' + key, pos)
+
       if (pos.visible) {
         visibilityVars['--cobe-visible-' + key] = 'N'
       } else {
@@ -71,6 +86,7 @@ export function createAnchorManager(wrapper) {
         markerAnchors[key].remove()
         delete markerAnchors[key]
         delete visibilityVars['--cobe-visible-' + key]
+        removePosition('--cobe-' + key)
       }
     }
   }
@@ -88,6 +104,8 @@ export function createAnchorManager(wrapper) {
 
       updateAnchor(arcAnchors, key, `--cobe-arc-${key}`, pos)
 
+      setPosition('--cobe-arc-' + key, pos)
+
       if (pos.visible) {
         visibilityVars['--cobe-visible-arc-' + key] = 'N'
       } else {
@@ -100,6 +118,7 @@ export function createAnchorManager(wrapper) {
         arcAnchors[key].remove()
         delete arcAnchors[key]
         delete visibilityVars['--cobe-visible-arc-' + key]
+        removePosition('--cobe-arc-' + key)
       }
     }
   }
@@ -107,9 +126,11 @@ export function createAnchorManager(wrapper) {
   function r() {
     for (const key in markerAnchors) {
       markerAnchors[key].remove()
+      removePosition('--cobe-' + key)
     }
     for (const key in arcAnchors) {
       arcAnchors[key].remove()
+      removePosition('--cobe-arc-' + key)
     }
     styleEl.remove()
   }
