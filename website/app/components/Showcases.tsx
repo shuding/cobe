@@ -29,12 +29,15 @@ export function Showcases({
   flatten = 0,
   arcProgress = 1,
   wide = false,
+  autoplay = true,
 }: {
   flatten?: number
   // How much of each arc is drawn, 0 to 1
   arcProgress?: number
   // 2:1 canvas, the flat map's own aspect ratio
   wide?: boolean
+  // Advance to the next showcase on a timer
+  autoplay?: boolean
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [activeShowcase, setActiveShowcase] = useState<ShowcaseKey>('default')
@@ -149,6 +152,7 @@ export function Showcases({
   }, [activeShowcase])
 
   useEffect(() => {
+    if (!autoplay) return
     const duration = currentActiveShowcase.current === 'default' ? 6000 : 4000
     const interval = setInterval(() => {
       if (isPausedRef.current) return
@@ -167,7 +171,7 @@ export function Showcases({
       }
     }, 50)
     return () => clearInterval(interval)
-  }, [])
+  }, [autoplay])
 
   // Self-updating live viewers
   useEffect(() => {
@@ -783,9 +787,11 @@ export function Showcases({
               </button>
             ))}
           </div>
-          <div className='showcase-progress'>
-            <span ref={progressBarRef} className='showcase-progress-bar' />
-          </div>
+          {autoplay && (
+            <div className='showcase-progress'>
+              <span ref={progressBarRef} className='showcase-progress-bar' />
+            </div>
+          )}
           <div className='showcase-nav'>
             <button
               className='showcase-nav-btn'

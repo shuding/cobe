@@ -9,7 +9,12 @@ export function FlatShowcases() {
 
   return (
     <div className='page'>
-      <Showcases flatten={flatten} arcProgress={arcProgress} wide />
+      <Showcases
+        flatten={flatten}
+        arcProgress={arcProgress}
+        wide
+        autoplay={false}
+      />
       <div className='flat-sliders'>
         <div className='playground-control'>
           <label>
