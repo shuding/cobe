@@ -1,8 +1,10 @@
 // Marker shaders
 
+const float PI = 3.141593;
+
 varying vec2 vUV;
-varying vec3 vMarkerColor;
-varying float vHasColor;
+varying vec4 vMarker;
+varying vec4 vColor;
 
 // Vertex shader
 export void vertex();
@@ -23,35 +25,71 @@ uniform float flatten;
 
 void vertex() {
   // Yaw, place on the flattened surface, then tilt (see globe.frag.glslx)
-  float f = max(1.0 - flatten, 0.01), R = 0.8 / f, tilt = theta * f;
+  float f = max(1.0 - flatten, 0.01), R = 0.8 / f, Rm = R + markerElevation, tilt = theta * f;
   float cy = cos(phi), sy = sin(phi), cT = cos(tilt), sT = sin(tilt);
   vec3 p = aMarkerPos;
-  float a = f * asin(p.y), b = f * atan(cy * p.x + sy * p.z, cy * p.z - sy * p.x);
-  vec3 n = vec3(cos(a) * sin(b), sin(a), cos(a) * cos(b)) * (R + markerElevation);
-  vec2 xy = vec2(n.x, cT * n.y - sT * (n.z + 0.8 - R));
+  float x = cy * p.x + sy * p.z, z = cy * p.z - sy * p.x;
+  float a = f * asin(clamp(p.y, -1.0, 1.0));
+  float b = abs(x) + abs(z) > 0.0 ? f * atan(x, z) : 0.0;
+  vec3 n0 = vec3(cos(a) * sin(b), sin(a), cos(a) * cos(b));
+  vec3 N = vec3(n0.x, cT * n0.y - sT * n0.z, sT * n0.y + cT * n0.z);
+  vec2 xy = vec2(N.x * Rm, N.y * Rm + sT * (R - 0.8));
 
-  // Hidden behind the surface: facing away and inside its silhouette
-  if (sT * n.y + cT * n.z < 0.0 && length(xy - vec2(0.0, sT * (R - 0.8))) < R) {
+  // Outer radius of the soft marker dot in uv-space is 0.4 * size
+  float rUv = aMarkerSize * 0.42;
+
+  // Hidden behind the sphere: facing away (with margin) and occluded by base globe
+  if (N.z < -rUv / Rm && (markerElevation <= 0.0 || length(N.xy) * Rm + rUv < R)) {
     gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
     return;
   }
 
   float ia = uResolution.y / uResolution.x;
-  vec2 pos = (xy + aPosition * aMarkerSize * 2.0) * vec2(ia, 1.0) * scale + offset * vec2(1.0, -1.0) * scale / uResolution;
+  vec2 uv = xy + aPosition * rUv;
+  vec2 pos = uv * vec2(ia, 1.0) * scale + offset * vec2(1.0, -1.0) * scale / uResolution;
   gl_Position = vec4(pos, 0.0, 1.0);
 
-  vUV = aPosition;
-  vMarkerColor = aMarkerColor;
-  vHasColor = aHasColor;
+  vUV = uv;
+  vMarker = vec4(N, aMarkerSize);
+  vColor = vec4(aMarkerColor, aHasColor);
 }
 
 // Fragment shader
 export void fragment();
 
 uniform vec3 markerColor;
+uniform vec3 glowColor;
+uniform vec2 lightingParams; // (mapBrightness, diffuse)
 
 void fragment() {
-  if (length(vUV) > 0.25) discard;
-  vec3 col = (vHasColor > 0.5 ? vMarkerColor : markerColor);
-  gl_FragColor = vec4(col, 1.0);
+  float f = max(1.0 - flatten, 0.01), R = 0.8 / f, Rm = R + markerElevation, tilt = theta * f;
+  float cT = cos(tilt), sT = sin(tilt);
+  vec2 q = (vUV - vec2(0.0, sT * (R - 0.8))) / Rm;
+  float q2 = dot(q, q);
+  if (q2 > 1.0) discard;
+
+  float dotNL = sqrt(1.0 - q2);
+  float rRatio = R / Rm;
+  // Allow far-side hit on elevated shells outside the base globe silhouette
+  float pz = (q2 > rRatio * rRatio && vMarker.z < 0.0) ? -dotNL : dotNL;
+  vec3 P = vec3(q, pz);
+
+  // Clip to the flattened map bounds (see globe.frag.glslx)
+  if (f < 1.0) {
+    vec3 u = vec3(P.x, cT * P.y + sT * P.z, -sT * P.y + cT * P.z);
+    if (abs(u.y) > sin(f * PI * 0.5) || abs(atan(u.x, u.z)) > f * PI) discard;
+  }
+
+  float dis = length(P - vMarker.xyz) * (Rm / 0.8);
+  float halfSize = vMarker.w * 0.5;
+  if (dis >= halfSize) discard;
+
+  float lighting = dotNL > 0.0 ? pow(dotNL, lightingParams.y) * lightingParams.x : 0.0;
+  float alpha = min(1.0, (1.0 - smoothstep(0.0, halfSize, dis)) * lighting);
+  if (alpha <= 0.0) discard;
+
+  float rim = 1.0 - dotNL;
+  float rim2 = rim * rim;
+  vec3 col = (vColor.w > 0.5 ? vColor.xyz : markerColor) + rim2 * rim2 * glowColor;
+  gl_FragColor = vec4(col, alpha);
 }
