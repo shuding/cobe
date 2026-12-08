@@ -82,6 +82,7 @@ export default (canvas, opts) => {
   let offsetOpt = opts.offset || [0, 0]
   let scaleOpt = opts.scale || 1
   let markerElevation = opts.markerElevation ?? 0.05
+  let markerSurface = opts.markerSurface
   let flatten = opts.flatten || 0
 
   // Create shader programs
@@ -140,6 +141,7 @@ export default (canvas, opts) => {
     MARKER_glowColor,
     MARKER_lightingParams,
     MARKER_markerElevation,
+    MARKER_markerSurface,
     MARKER_flatten,
   ])
 
@@ -451,6 +453,7 @@ export default (canvas, opts) => {
     if (state.scale != UNDEFINED) scaleOpt = state.scale
     if (state.markerElevation != UNDEFINED)
       markerElevation = state.markerElevation
+    if ('markerSurface' in state) markerSurface = state.markerSurface
     if (state.flatten != UNDEFINED) flatten = state.flatten
 
     const scale = getScale()
@@ -668,6 +671,13 @@ export default (canvas, opts) => {
         diffuse,
       )
       gl.uniform1f(markerUniforms[MARKER_markerElevation], markerElevation)
+      const t = Math.min(Math.max(markerElevation / 0.03, 0), 1)
+      gl.uniform1f(
+        markerUniforms[MARKER_markerSurface],
+        markerSurface != UNDEFINED
+          ? Math.min(Math.max(markerSurface, 0), 1)
+          : 1 - t * t * (3 - 2 * t),
+      )
       gl.uniform1f(markerUniforms[MARKER_flatten], flatten)
 
       drawInstanced(markers.length)
