@@ -43,6 +43,12 @@ export interface COBEOptions {
   arcWidth?: number
   arcHeight?: number
   markerElevation?: number
+  /**
+   * Morphs markers between floating discs (0) and curved, shaded surface dots (1).
+   * When omitted (or reset to `undefined` in `update()`), automatically transitions
+   * from 1 at `markerElevation` 0 to 0 by 0.03.
+   */
+  markerSurface?: number | undefined
   /** Unrolls the globe into a flat map: 0 is a globe, 1 is a flat map. */
   flatten?: number
 }

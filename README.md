@@ -59,6 +59,7 @@ const globe = createGlobe(canvas, {
   arcWidth: 0.5,
   arcHeight: 0.3,
   markerElevation: 0.02,
+  markerSurface: 0, // 0 = floating disc, 1 = curved surface dot (auto from markerElevation if omitted)
   flatten: 0, // 0 = globe, 1 = flat map
   onRender: (state) => {
     // Called on every animation frame.

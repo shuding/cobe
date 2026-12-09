@@ -140,6 +140,11 @@ const apiOptions = [
     desc: 'Marker height above surface (0 to 0.2)',
   },
   {
+    name: 'markerSurface',
+    type: 'number',
+    desc: 'Morph markers from floating disc (0) to curved surface dot (1); auto from markerElevation if omitted',
+  },
+  {
     name: 'flatten',
     type: 'number',
     desc: 'Unrolls the globe into a flat map (0 = globe, 1 = map)',
@@ -477,6 +482,7 @@ function InlinePlayground() {
   const [offsetY, setOffsetY] = useState(0)
   const [markerSize, setMarkerSize] = useState(0.04)
   const [markerElevation, setMarkerElevation] = useState(0)
+  const [markerSurface, setMarkerSurface] = useState(1)
   const [showArcs, setShowArcs] = useState(true)
   const [animateArcs, setAnimateArcs] = useState(false)
   const [arcHeight, setArcHeight] = useState(0.25)
@@ -497,6 +503,7 @@ function InlinePlayground() {
     offsetY,
     markerSize,
     markerElevation,
+    markerSurface,
     showArcs,
     animateArcs,
     arcHeight,
@@ -524,6 +531,7 @@ function InlinePlayground() {
       offsetY,
       markerSize,
       markerElevation,
+      markerSurface,
       showArcs,
       animateArcs,
       arcHeight,
@@ -549,6 +557,7 @@ function InlinePlayground() {
     offsetY,
     markerSize,
     markerElevation,
+    markerSurface,
     showArcs,
     animateArcs,
     arcHeight,
@@ -645,6 +654,7 @@ function InlinePlayground() {
         markerColor: s.markerColor,
         glowColor: s.glowColor,
         markerElevation: s.markerElevation,
+        markerSurface: s.markerSurface,
         markers: s.markers.map((m) => ({ ...m, size: s.markerSize })),
         arcs: !s.showArcs
           ? []
@@ -908,6 +918,19 @@ function InlinePlayground() {
               step='0.01'
               value={markerElevation}
               onChange={(e) => setMarkerElevation(parseFloat(e.target.value))}
+            />
+          </div>
+          <div className='playground-control'>
+            <label>
+              markerSurface <code>{markerSurface.toFixed(2)}</code>
+            </label>
+            <input
+              type='range'
+              min='0'
+              max='1'
+              step='0.01'
+              value={markerSurface}
+              onChange={(e) => setMarkerSurface(parseFloat(e.target.value))}
             />
           </div>
           <div className='playground-control'>

@@ -68,7 +68,7 @@ export default (canvas, opts) => {
 
   // Options with defaults (mutable for dynamic updates)
   let mapSamples = opts.mapSamples || 10000
-  let mapBrightness = opts.mapBrightness || 1
+  let mapBrightness = opts.mapBrightness ?? 1
   let mapBaseBrightness = opts.mapBaseBrightness || 0
   let baseColor = opts.baseColor || [1, 1, 1]
   let markerColor = opts.markerColor || [1, 0.5, 0]
@@ -76,12 +76,13 @@ export default (canvas, opts) => {
   let arcColor = opts.arcColor || [0.3, 0.6, 1]
   let arcWidth = opts.arcWidth ?? 1
   let arcHeight = opts.arcHeight ?? 0.2
-  let diffuse = opts.diffuse || 1
+  let diffuse = opts.diffuse ?? 1
   let dark = opts.dark || 0
   let opacity = opts.opacity ?? 1
   let offsetOpt = opts.offset || [0, 0]
   let scaleOpt = opts.scale || 1
   let markerElevation = opts.markerElevation ?? 0.05
+  let markerSurface = opts.markerSurface
   let flatten = opts.flatten || 0
 
   // Create shader programs
@@ -137,7 +138,10 @@ export default (canvas, opts) => {
     MARKER_scale,
     MARKER_offset,
     MARKER_markerColor,
+    MARKER_glowColor,
+    MARKER_lightingParams,
     MARKER_markerElevation,
+    MARKER_markerSurface,
     MARKER_flatten,
   ])
 
@@ -449,6 +453,7 @@ export default (canvas, opts) => {
     if (state.scale != UNDEFINED) scaleOpt = state.scale
     if (state.markerElevation != UNDEFINED)
       markerElevation = state.markerElevation
+    if ('markerSurface' in state) markerSurface = state.markerSurface
     if (state.flatten != UNDEFINED) flatten = state.flatten
 
     const scale = getScale()
@@ -586,6 +591,12 @@ export default (canvas, opts) => {
 
     // === Pass 3: Markers ===
     if (markerProgram && markers.length > 0) {
+      gl.blendFuncSeparate(
+        gl.SRC_ALPHA,
+        gl.ONE_MINUS_SRC_ALPHA,
+        gl.ONE,
+        gl.ONE_MINUS_SRC_ALPHA,
+      )
       gl.useProgram(markerProgram)
 
       // Bind quad buffer for position
@@ -653,7 +664,20 @@ export default (canvas, opts) => {
         offsetOpt[1] * dpr,
       )
       gl.uniform3fv(markerUniforms[MARKER_markerColor], markerColor)
+      gl.uniform3fv(markerUniforms[MARKER_glowColor], glowColor)
+      gl.uniform2f(
+        markerUniforms[MARKER_lightingParams],
+        mapBrightness,
+        diffuse,
+      )
       gl.uniform1f(markerUniforms[MARKER_markerElevation], markerElevation)
+      const t = Math.min(Math.max(markerElevation / 0.03, 0), 1)
+      gl.uniform1f(
+        markerUniforms[MARKER_markerSurface],
+        markerSurface != UNDEFINED
+          ? Math.min(Math.max(markerSurface, 0), 1)
+          : 1 - t * t * (3 - 2 * t),
+      )
       gl.uniform1f(markerUniforms[MARKER_flatten], flatten)
 
       drawInstanced(markers.length)
