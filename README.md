@@ -94,6 +94,25 @@ Animate `progress` to draw arcs in (`0` to `1`), or slide a `[start, end]` range
 
 `flatten` unrolls the globe into a flat map, from `0` (globe) to `1` (flat). Animate it with `globe.update({ flatten })` to transition between the two. The map scales to fit the canvas, a 2:1 canvas fits it best, and tilt (`theta`) fades out as it flattens so the flat map stays north-up. Markers, arcs and anchors follow along.
 
+## Flat Style
+
+`shading: 0` draws the globe unlit, in flat colors: the surface is `baseColor` and the land dots are `mapColor`, with no gradient toward the edge, no rim light and no halo. Add an outline, and a fade of the land toward the edge for depth:
+
+```js
+createGlobe(canvas, {
+  // ...
+  shading: 0, // 1 = lit (default), 0 = flat colors
+  baseColor: [0.98, 0.98, 0.98], // the surface
+  mapColor: [0.56, 0.56, 0.56], // the land dots
+  mapBrightness: 2, // how bold the land dots are
+  mapFade: 0.3, // fades the land over the outer 30% of the radius (default 0)
+  outlineWidth: 1, // in px, inside the globe's edge (default 0)
+  outlineColor: [0.92, 0.92, 0.92], // defaults to glowColor
+})
+```
+
+`dark` and `diffuse` only apply to a lit globe. A `dark: 1` globe is lit as a tenth of `baseColor`, so give it its own `baseColor` and `mapColor` when unlit. Values of `shading` between `0` and `1` mix the two looks, the outline also works on a lit globe, and both the outline and the fade are gone once the globe is half flattened.
+
 ## Bindable Markers & Arcs
 
 Markers and arcs can have an `id` property for [CSS Anchor Positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning):

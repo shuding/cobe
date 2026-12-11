@@ -84,6 +84,11 @@ export default (canvas, opts) => {
   let markerElevation = opts.markerElevation ?? 0.05
   let markerSurface = opts.markerSurface
   let flatten = opts.flatten || 0
+  let shading = opts.shading ?? 1
+  let mapColor = opts.mapColor
+  let mapFade = opts.mapFade || 0
+  let outlineColor = opts.outlineColor
+  let outlineWidth = opts.outlineWidth || 0
 
   // Create shader programs
   const globeProgram = createProgram(gl, GLOBE_VERT, GLOBE_FRAG)
@@ -128,6 +133,9 @@ export default (canvas, opts) => {
     GLOBE_F_mapBaseBrightness,
     GLOBE_F_uTexture,
     GLOBE_F_flatten,
+    GLOBE_F_shading,
+    GLOBE_F_landColor,
+    GLOBE_F_outline,
   ])
 
   // Marker uniforms
@@ -455,6 +463,11 @@ export default (canvas, opts) => {
       markerElevation = state.markerElevation
     if ('markerSurface' in state) markerSurface = state.markerSurface
     if (state.flatten != UNDEFINED) flatten = state.flatten
+    if (state.shading != UNDEFINED) shading = state.shading
+    if ('mapColor' in state) mapColor = state.mapColor
+    if (state.mapFade != UNDEFINED) mapFade = state.mapFade
+    if ('outlineColor' in state) outlineColor = state.outlineColor
+    if (state.outlineWidth != UNDEFINED) outlineWidth = state.outlineWidth
 
     const scale = getScale()
 
@@ -470,7 +483,15 @@ export default (canvas, opts) => {
 
     // Enable blending for transparency
     gl.enable(gl.BLEND)
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+    // A styled globe is premultiplied, so that its antialiased edge keeps its
+    // alpha. This is `styled` in globe.frag.glslx, which gets both values as
+    // 32-bit floats. Arcs output alpha 1, which blends the same either way.
+    const lit = Math.min(Math.max(shading, 0), 1)
+    const ring = Math.max(outlineWidth, 0) * dpr
+    gl.blendFunc(
+      Math.fround(lit) < 1 || Math.fround(ring) > 0 ? gl.ONE : gl.SRC_ALPHA,
+      gl.ONE_MINUS_SRC_ALPHA,
+    )
 
     // === Pass 1: Globe ===
     gl.useProgram(globeProgram)
@@ -512,6 +533,25 @@ export default (canvas, opts) => {
     gl.uniform1f(globeUniforms[GLOBE_F_mapBaseBrightness], mapBaseBrightness)
     gl.uniform1i(globeUniforms[GLOBE_F_uTexture], 0)
     gl.uniform1f(globeUniforms[GLOBE_F_flatten], flatten)
+    gl.uniform1f(globeUniforms[GLOBE_F_shading], lit)
+    // Unlit land defaults to the color of lit land at mapBrightness 1
+    const land = mapColor || baseColor
+    const landScale = mapColor ? 1 : 0.1 + dark
+    gl.uniform4f(
+      globeUniforms[GLOBE_F_landColor],
+      land[0] * landScale,
+      land[1] * landScale,
+      land[2] * landScale,
+      mapFade,
+    )
+    const edge = outlineColor || glowColor
+    gl.uniform4f(
+      globeUniforms[GLOBE_F_outline],
+      edge[0],
+      edge[1],
+      edge[2],
+      ring,
+    )
 
     // Bind texture to unit 0
     gl.activeTexture(gl.TEXTURE0)
@@ -664,11 +704,19 @@ export default (canvas, opts) => {
         offsetOpt[1] * dpr,
       )
       gl.uniform3fv(markerUniforms[MARKER_markerColor], markerColor)
-      gl.uniform3fv(markerUniforms[MARKER_glowColor], glowColor)
+      // Unlit surface markers keep their color and opacity up to the limb: no
+      // rim light, and no lighting from mapBrightness and diffuse. At shading
+      // 1 these are exactly glowColor, mapBrightness and diffuse.
+      gl.uniform3f(
+        markerUniforms[MARKER_glowColor],
+        glowColor[0] * lit,
+        glowColor[1] * lit,
+        glowColor[2] * lit,
+      )
       gl.uniform2f(
         markerUniforms[MARKER_lightingParams],
-        mapBrightness,
-        diffuse,
+        mapBrightness * lit + (1 - lit),
+        diffuse * lit,
       )
       gl.uniform1f(markerUniforms[MARKER_markerElevation], markerElevation)
       const t = Math.min(Math.max(markerElevation / 0.03, 0), 1)
