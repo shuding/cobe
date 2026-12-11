@@ -10,6 +10,9 @@ uniform vec3 glowColor;
 uniform vec4 renderParams;    // (dotsBrightness, diffuse, dark, opacity)
 uniform float mapBaseBrightness;
 uniform float flatten;        // 0 = globe, 1 = flat equirectangular map
+uniform float shading;        // 1 = lit, 0 = flat colors with no rim light or halo
+uniform vec4 landColor;       // (mapColor, mapFade)
+uniform vec4 outline;         // (outlineColor, outlineWidth in pixels)
 uniform sampler2D uTexture;
 
 const float sqrt5 = 2.236068;
@@ -101,6 +104,8 @@ void fragment() {
   float glowFactor = 0.0;
 
   vec4 color = vec4(0.0);
+  // Unstyled, everything below computes exactly what it did before
+  bool styled = shading < 1.0 || outline.w > 0.0;
 
   // The surface is a sphere of radius 1/s touching the globe's front, with
   // angles scaled by s: the globe at s = 1, an equirectangular map as s -> 0.
@@ -133,11 +138,47 @@ void fragment() {
     , 1.0);
 
     color += layer * (1.0 + renderParams.w) * 0.5;
+
+    if (styled) {
+      // The pixel's distance from the surface's center as a share of the
+      // radius, and from the limb in pixels
+      float rho = length(d) * s;
+      float e = (1.0 - rho) / s * r * uResolution.y * scale * 0.5;
+      // How much of the pixel is inside the limb. An unlit globe has no halo
+      // around its edge, so the edge is antialiased over its last pixel. A
+      // lit globe keeps its hard edge.
+      float c = clamp(e, 0.0, 1.0);
+      float a = mix(c, 1.0, shading);
+      // The outline and the land's fade belong to the sphere silhouette, like
+      // the halo. They ease out over the first half of the unrolling, so
+      // that the flat map has neither.
+      float f = smoothstep(0.5, 1.0, s);
+      // The outline is the ring from the limb to outlineWidth further in
+      float o = (c - clamp(e - outline.w, 0.0, 1.0)) * f;
+      // Unlit land is baseColor mixed with the mapColor option (landColor.rgb;
+      // the mapColor above is the land mask), masked toward the limb over the
+      // outer mapFade of the radius. The dot's shape is written exactly as it
+      // is for the lit land: another form of it changes how that one rounds.
+      float land = min(mapColor * smoothstep(0.008, 0.0, dis) * renderParams.x, 1.0);
+      if (landColor.w > 0.0) land *= mix(1.0, smoothstep(0.0, landColor.w, 1.0 - rho), f);
+      // Premultiplied (see the blend function in index.js). Blending would
+      // have clamped the lit color above and multiplied it by its alpha, and
+      // squared that alpha: the unlit color and the outline get the same.
+      vec3 fill = clamp(mix(baseColor, landColor.rgb, land), 0.0, 1.0) * color.a;
+      // Fully unlit, the lit color is left out: at the limb it may be NaN
+      if (shading > 0.0) fill = mix(fill, clamp(color.rgb, 0.0, 1.0), shading);
+      color = vec4(fill * (a - o) + clamp(outline.rgb, 0.0, 1.0) * o * color.a, a * color.a) * color.a;
+    }
   } else if (l > r*r) {
     float outD = sqrt(0.2 / (l - r*r));
     // The halo belongs to the sphere silhouette; fade it out as it flattens.
     glowFactor = smoothstep(0.5, 1.0, outD / (outD + 1.0)) * s;
   }
 
-  gl_FragColor = color + vec4(glowFactor * glowColor, glowFactor);
+  if (styled) {
+    // The halo as blending would have left it, fading out with the lighting
+    gl_FragColor = color + vec4(clamp(glowFactor * glowColor, 0.0, 1.0), glowFactor) * glowFactor * shading;
+  } else {
+    gl_FragColor = color + vec4(glowFactor * glowColor, glowFactor);
+  }
 }
