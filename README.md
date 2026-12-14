@@ -96,7 +96,7 @@ Animate `progress` to draw arcs in (`0` to `1`), or slide a `[start, end]` range
 
 ## Flat Style
 
-`shading: 0` draws the globe unlit, in flat colors: the surface is `baseColor` and the land dots are `mapColor`, with no gradient toward the edge, no rim light and no halo. Add an outline, and a fade of the land toward the edge for depth:
+`shading: 0` draws the globe unlit, in flat colors: the surface is `baseColor` and the land dots are `mapColor`, with no gradient toward the edge, no rim light and no halo. Add a fade of the land toward the edge for depth:
 
 ```js
 createGlobe(canvas, {
@@ -106,12 +106,22 @@ createGlobe(canvas, {
   mapColor: [0.56, 0.56, 0.56], // the land dots
   mapBrightness: 2, // how bold the land dots are
   mapFade: 0.3, // fades the land over the outer 30% of the radius (default 0)
-  outlineWidth: 1, // in px, inside the globe's edge (default 0)
-  outlineColor: [0.92, 0.92, 0.92], // defaults to glowColor
 })
 ```
 
-`dark` and `diffuse` only apply to a lit globe. A `dark: 1` globe is lit as a tenth of `baseColor`, so give it its own `baseColor` and `mapColor` when unlit. Values of `shading` between `0` and `1` mix the two looks, the outline also works on a lit globe, and both the outline and the fade are gone once the globe is half flattened.
+`dark` and `diffuse` only apply to a lit globe. A `dark: 1` globe is lit as a tenth of `baseColor`, so give it its own `baseColor` and `mapColor` when unlit. Values of `shading` between `0` and `1` mix the two looks, and the fade is gone once the globe is half flattened.
+
+For an outline, style the canvas. `drop-shadow()` has no spread, so a line is a few blurred shadows, each blurred by half the line's width:
+
+```css
+canvas {
+  /* a 1.5px line */
+  filter: drop-shadow(0 0 0.75px #ebebeb) drop-shadow(0 0 0.75px #ebebeb)
+    drop-shadow(0 0 0.75px #ebebeb) drop-shadow(0 0 0.75px #ebebeb);
+}
+```
+
+The shadow is cast by everything on the canvas, so it also outlines arcs and markers that rise past the globe's edge, and the flat map: remove it as the globe flattens.
 
 ## Bindable Markers & Arcs
 

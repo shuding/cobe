@@ -74,18 +74,6 @@ export interface COBEOptions {
    * (default) is no fade. The fade is gone once the globe is half flattened.
    */
   mapFade?: number
-  /**
-   * Width of an outline just inside the globe's edge, in pixels (scaled by
-   * `devicePixelRatio`). 0 (default) draws none. While the globe flattens, the
-   * outline follows the sphere's edge only, not the cut edges of the map, and
-   * it is gone once the globe is half flattened.
-   */
-  outlineWidth?: number
-  /**
-   * Color of the outline. When omitted (or reset to `undefined` in
-   * `update()`), it is `glowColor`.
-   */
-  outlineColor?: [number, number, number] | undefined
 }
 
 export interface Globe {

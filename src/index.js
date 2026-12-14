@@ -87,8 +87,6 @@ export default (canvas, opts) => {
   let shading = opts.shading ?? 1
   let mapColor = opts.mapColor
   let mapFade = opts.mapFade || 0
-  let outlineColor = opts.outlineColor
-  let outlineWidth = opts.outlineWidth || 0
 
   // Create shader programs
   const globeProgram = createProgram(gl, GLOBE_VERT, GLOBE_FRAG)
@@ -135,7 +133,6 @@ export default (canvas, opts) => {
     GLOBE_F_flatten,
     GLOBE_F_shading,
     GLOBE_F_landColor,
-    GLOBE_F_outline,
   ])
 
   // Marker uniforms
@@ -466,8 +463,6 @@ export default (canvas, opts) => {
     if (state.shading != UNDEFINED) shading = state.shading
     if ('mapColor' in state) mapColor = state.mapColor
     if (state.mapFade != UNDEFINED) mapFade = state.mapFade
-    if ('outlineColor' in state) outlineColor = state.outlineColor
-    if (state.outlineWidth != UNDEFINED) outlineWidth = state.outlineWidth
 
     const scale = getScale()
 
@@ -484,12 +479,11 @@ export default (canvas, opts) => {
     // Enable blending for transparency
     gl.enable(gl.BLEND)
     // A styled globe is premultiplied, so that its antialiased edge keeps its
-    // alpha. This is `styled` in globe.frag.glslx, which gets both values as
-    // 32-bit floats. Arcs output alpha 1, which blends the same either way.
+    // alpha. This is `styled` in globe.frag.glslx, which gets shading as a
+    // 32-bit float. Arcs output alpha 1, which blends the same either way.
     const lit = Math.min(Math.max(shading, 0), 1)
-    const ring = Math.max(outlineWidth, 0) * dpr
     gl.blendFunc(
-      Math.fround(lit) < 1 || Math.fround(ring) > 0 ? gl.ONE : gl.SRC_ALPHA,
+      Math.fround(lit) < 1 ? gl.ONE : gl.SRC_ALPHA,
       gl.ONE_MINUS_SRC_ALPHA,
     )
 
@@ -543,14 +537,6 @@ export default (canvas, opts) => {
       land[1] * landScale,
       land[2] * landScale,
       mapFade,
-    )
-    const edge = outlineColor || glowColor
-    gl.uniform4f(
-      globeUniforms[GLOBE_F_outline],
-      edge[0],
-      edge[1],
-      edge[2],
-      ring,
     )
 
     // Bind texture to unit 0
