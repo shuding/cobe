@@ -164,16 +164,6 @@ const apiOptions = [
     type: 'number',
     desc: 'Fades unlit land toward the edge, over this share of the radius (0 to 1)',
   },
-  {
-    name: 'outlineWidth',
-    type: 'number',
-    desc: 'Width in pixels of an outline inside the globe edge (default 0)',
-  },
-  {
-    name: 'outlineColor',
-    type: '[r,g,b]',
-    desc: 'Outline color; glowColor if omitted',
-  },
   { name: 'scale', type: 'number', desc: 'Globe scale multiplier (default 1)' },
   { name: 'offset', type: '[x,y]', desc: 'Pixel offset from center [x, y]' },
   { name: 'opacity', type: 'number', desc: 'Globe opacity (0 to 1)' },
@@ -212,7 +202,6 @@ const playgroundPresets = {
     markerColor: [0.3, 0.5, 1] as [number, number, number],
     glowColor: [1, 1, 1] as [number, number, number],
     mapColor: [0.5, 0.5, 0.5] as [number, number, number],
-    outlineColor: [0.85, 0.85, 0.85] as [number, number, number],
   },
   dark: {
     dark: 1,
@@ -223,7 +212,6 @@ const playgroundPresets = {
     markerColor: [1, 0.5, 1] as [number, number, number],
     glowColor: [0.1, 0.1, 0.1] as [number, number, number],
     mapColor: [0.9, 0.9, 0.9] as [number, number, number],
-    outlineColor: [0.5, 0.5, 0.5] as [number, number, number],
   },
   minimal: {
     dark: 0,
@@ -234,7 +222,6 @@ const playgroundPresets = {
     markerColor: [0.1, 0.1, 0.1] as [number, number, number],
     glowColor: [1, 1, 1] as [number, number, number],
     mapColor: [0.3, 0.3, 0.3] as [number, number, number],
-    outlineColor: [0.85, 0.85, 0.85] as [number, number, number],
   },
   neon: {
     dark: 2,
@@ -245,7 +232,6 @@ const playgroundPresets = {
     markerColor: [0, 1, 0.8] as [number, number, number],
     glowColor: [0, 0.5, 0.8] as [number, number, number],
     mapColor: [0, 0.6, 1] as [number, number, number],
-    outlineColor: [0, 0.5, 0.8] as [number, number, number],
   },
 }
 
@@ -518,7 +504,6 @@ function InlinePlayground() {
   const [markerSurface, setMarkerSurface] = useState(1)
   const [shading, setShading] = useState(1)
   const [mapFade, setMapFade] = useState(0)
-  const [outlineWidth, setOutlineWidth] = useState(0)
   const [showArcs, setShowArcs] = useState(true)
   const [animateArcs, setAnimateArcs] = useState(false)
   const [arcHeight, setArcHeight] = useState(0.25)
@@ -542,7 +527,6 @@ function InlinePlayground() {
     markerSurface,
     shading,
     mapFade,
-    outlineWidth,
     showArcs,
     animateArcs,
     arcHeight,
@@ -554,7 +538,6 @@ function InlinePlayground() {
     arcs: markerPresets['World Cities'].arcs,
     glowColor: playgroundPresets.default.glowColor,
     mapColor: playgroundPresets.default.mapColor,
-    outlineColor: playgroundPresets.default.outlineColor,
   })
 
   useEffect(() => {
@@ -575,7 +558,6 @@ function InlinePlayground() {
       markerSurface,
       shading,
       mapFade,
-      outlineWidth,
       showArcs,
       animateArcs,
       arcHeight,
@@ -585,7 +567,6 @@ function InlinePlayground() {
       markerColor: playgroundPresets[preset].markerColor,
       glowColor: playgroundPresets[preset].glowColor,
       mapColor: playgroundPresets[preset].mapColor,
-      outlineColor: playgroundPresets[preset].outlineColor,
       markers: markerPresets[markerPreset].markers,
       arcs: markerPresets[markerPreset].arcs,
     }
@@ -606,7 +587,6 @@ function InlinePlayground() {
     markerSurface,
     shading,
     mapFade,
-    outlineWidth,
     showArcs,
     animateArcs,
     arcHeight,
@@ -707,8 +687,6 @@ function InlinePlayground() {
         shading: s.shading,
         mapColor: s.mapColor,
         mapFade: s.mapFade,
-        outlineWidth: s.outlineWidth,
-        outlineColor: s.outlineColor,
         markers: s.markers.map((m) => ({ ...m, size: s.markerSize })),
         arcs: !s.showArcs
           ? []
@@ -841,20 +819,6 @@ function InlinePlayground() {
               step='0.01'
               value={mapFade}
               onChange={(e) => setMapFade(parseFloat(e.target.value))}
-            />
-          </div>
-          <div className='playground-control'>
-            <label htmlFor='pg-outline-width'>
-              outlineWidth <code>{outlineWidth.toFixed(2)}</code>
-            </label>
-            <input
-              id='pg-outline-width'
-              type='range'
-              min='0'
-              max='4'
-              step='0.25'
-              value={outlineWidth}
-              onChange={(e) => setOutlineWidth(parseFloat(e.target.value))}
             />
           </div>
           <div className='playground-control'>
