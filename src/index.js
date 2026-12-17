@@ -53,7 +53,7 @@ export default (canvas, opts) => {
 
   if (!gl) return { destroy: () => {}, update: () => {} }
 
-  const instExt = webgl2 ? null : gl.getExtension('ANGLE_instanced_arrays')
+  let instExt
 
   // Device pixel ratio
   const dpr = opts.devicePixelRatio || 1
@@ -88,127 +88,139 @@ export default (canvas, opts) => {
   let mapColor = opts.mapColor
   let mapFade = opts.mapFade || 0
 
-  // Create shader programs
-  const globeProgram = createProgram(gl, GLOBE_VERT, GLOBE_FRAG)
-  const markerProgram = createProgram(gl, MARKER_VERT, MARKER_FRAG)
-  const arcProgram = createProgram(gl, ARC_VERT, ARC_FRAG)
-
-  if (!globeProgram) return { destroy: () => {}, update: () => {} }
-
-  // Buffers
-  const quadBuffer = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer)
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-    gl.STATIC_DRAW,
-  )
-
-  const arcSegmentBuffer = gl.createBuffer()
+  // WebGL objects, created by initGL() and again after a lost context is restored
+  let globeProgram, markerProgram, arcProgram
+  let quadBuffer, arcSegmentBuffer, markerInstanceBuffer, arcInstanceBuffer
+  let globeUniforms, markerUniforms, markerAttribs, arcUniforms, arcAttribs
+  let globePositionAttrib, texture
   const arcSegmentCount = 66 // (32 + 1) * 2
-  gl.bindBuffer(gl.ARRAY_BUFFER, arcSegmentBuffer)
-  const vertices = []
-  for (let i = 0; i <= 32; i++) {
-    const t = i / 32
-    vertices.push(t, -1, t, 1)
-  }
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW)
-
-  // Instance buffers
-  const markerInstanceBuffer = gl.createBuffer()
-  const arcInstanceBuffer = gl.createBuffer()
-
-  // Globe uniforms
-  const globeUniforms = getUniformLocations(gl, globeProgram, [
-    GLOBE_F_uResolution,
-    GLOBE_F_rotation,
-    GLOBE_F_dots,
-    GLOBE_F_scale,
-    GLOBE_F_offset,
-    GLOBE_F_baseColor,
-    GLOBE_F_glowColor,
-    GLOBE_F_renderParams,
-    GLOBE_F_mapBaseBrightness,
-    GLOBE_F_uTexture,
-    GLOBE_F_flatten,
-    GLOBE_F_shading,
-    GLOBE_F_landColor,
-  ])
-
-  // Marker uniforms
-  const markerUniforms = getUniformLocations(gl, markerProgram, [
-    MARKER_phi,
-    MARKER_theta,
-    MARKER_uResolution,
-    MARKER_scale,
-    MARKER_offset,
-    MARKER_markerColor,
-    MARKER_glowColor,
-    MARKER_lightingParams,
-    MARKER_markerElevation,
-    MARKER_markerSurface,
-    MARKER_flatten,
-  ])
-
-  // Marker attributes
-  const markerAttribs = getAttribLocations(gl, markerProgram, [
-    MARKER_aPosition,
-    MARKER_aMarkerPos,
-    MARKER_aMarkerSize,
-    MARKER_aMarkerColor,
-    MARKER_aHasColor,
-  ])
-
-  // Arc uniforms
-  const arcUniforms = getUniformLocations(gl, arcProgram, [
-    ARC_phi,
-    ARC_theta,
-    ARC_uResolution,
-    ARC_scale,
-    ARC_offset,
-    ARC_arcColor,
-    ARC_markerElevation,
-    ARC_flatten,
-  ])
-
-  // Arc attributes
-  const arcAttribs = getAttribLocations(gl, arcProgram, [
-    ARC_aPosition,
-    ARC_aArcFrom,
-    ARC_aArcTo,
-    ARC_aArcHeight,
-    ARC_aArcWidth,
-    ARC_aArcColor,
-    ARC_aHasColor,
-    ARC_aArcProgress,
-  ])
-
-  // Globe attribute
-  const globePositionAttrib = gl.getAttribLocation(
-    globeProgram,
-    GLOBE_V_aPosition,
-  )
-
-  // Load texture
-  const texture = gl.createTexture()
-  gl.bindTexture(gl.TEXTURE_2D, texture)
-  gl.texImage2D(
-    gl.TEXTURE_2D,
-    0,
-    gl.RGB,
-    1,
-    1,
-    0,
-    gl.RGB,
-    gl.UNSIGNED_BYTE,
-    new Uint8Array([0, 0, 0]),
-  )
-  // Set filtering for placeholder (no mipmaps)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
 
   const image = new Image()
-  image.onload = () => {
+
+  function initGL() {
+    instExt = webgl2 ? null : gl.getExtension('ANGLE_instanced_arrays')
+
+    // Create shader programs
+    globeProgram = createProgram(gl, GLOBE_VERT, GLOBE_FRAG)
+    markerProgram = createProgram(gl, MARKER_VERT, MARKER_FRAG)
+    arcProgram = createProgram(gl, ARC_VERT, ARC_FRAG)
+
+
+    // Buffers
+    quadBuffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer)
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+      gl.STATIC_DRAW,
+    )
+
+    arcSegmentBuffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, arcSegmentBuffer)
+    const vertices = []
+    for (let i = 0; i <= 32; i++) {
+      const t = i / 32
+      vertices.push(t, -1, t, 1)
+    }
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW)
+
+    // Instance buffers
+    markerInstanceBuffer = gl.createBuffer()
+    arcInstanceBuffer = gl.createBuffer()
+
+    // Globe uniforms
+    globeUniforms = getUniformLocations(gl, globeProgram, [
+      GLOBE_F_uResolution,
+      GLOBE_F_rotation,
+      GLOBE_F_dots,
+      GLOBE_F_scale,
+      GLOBE_F_offset,
+      GLOBE_F_baseColor,
+      GLOBE_F_glowColor,
+      GLOBE_F_renderParams,
+      GLOBE_F_mapBaseBrightness,
+      GLOBE_F_uTexture,
+      GLOBE_F_flatten,
+      GLOBE_F_shading,
+      GLOBE_F_landColor,
+    ])
+
+    // Marker uniforms
+    markerUniforms = getUniformLocations(gl, markerProgram, [
+      MARKER_phi,
+      MARKER_theta,
+      MARKER_uResolution,
+      MARKER_scale,
+      MARKER_offset,
+      MARKER_markerColor,
+      MARKER_glowColor,
+      MARKER_lightingParams,
+      MARKER_markerElevation,
+      MARKER_markerSurface,
+      MARKER_flatten,
+    ])
+
+    // Marker attributes
+    markerAttribs = getAttribLocations(gl, markerProgram, [
+      MARKER_aPosition,
+      MARKER_aMarkerPos,
+      MARKER_aMarkerSize,
+      MARKER_aMarkerColor,
+      MARKER_aHasColor,
+    ])
+
+    // Arc uniforms
+    arcUniforms = getUniformLocations(gl, arcProgram, [
+      ARC_phi,
+      ARC_theta,
+      ARC_uResolution,
+      ARC_scale,
+      ARC_offset,
+      ARC_arcColor,
+      ARC_markerElevation,
+      ARC_flatten,
+    ])
+
+    // Arc attributes
+    arcAttribs = getAttribLocations(gl, arcProgram, [
+      ARC_aPosition,
+      ARC_aArcFrom,
+      ARC_aArcTo,
+      ARC_aArcHeight,
+      ARC_aArcWidth,
+      ARC_aArcColor,
+      ARC_aHasColor,
+      ARC_aArcProgress,
+    ])
+
+    // Globe attribute
+    globePositionAttrib = gl.getAttribLocation(
+      globeProgram,
+      GLOBE_V_aPosition,
+    )
+
+    // Load texture
+    texture = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGB,
+      1,
+      1,
+      0,
+      gl.RGB,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array([0, 0, 0]),
+    )
+    // Set filtering for placeholder (no mipmaps)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    // After a restore, the land texture is already loaded
+    if (image.complete && image.naturalWidth) uploadImage()
+  }
+
+  function uploadImage() {
     gl.bindTexture(gl.TEXTURE_2D, texture)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image)
     gl.generateMipmap(gl.TEXTURE_2D)
@@ -216,6 +228,23 @@ export default (canvas, opts) => {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, texture)
+  }
+
+  initGL()
+  if (!globeProgram) return { destroy: () => {}, update: () => {} }
+
+  // A lost context drops every WebGL object: let the browser restore it, then
+  // build them again and redraw with the current state
+  const onContextLost = (e) => e.preventDefault()
+  const onContextRestored = () => {
+    initGL()
+    update({ markers, arcs })
+  }
+  canvas.addEventListener('webglcontextlost', onContextLost)
+  canvas.addEventListener('webglcontextrestored', onContextRestored)
+
+  image.onload = () => {
+    uploadImage()
     // Re-render so the land texture is visible immediately
     update({})
   }
@@ -726,6 +755,8 @@ export default (canvas, opts) => {
     update,
     destroy: () => {
       image.onload = null
+      canvas.removeEventListener('webglcontextlost', onContextLost)
+      canvas.removeEventListener('webglcontextrestored', onContextRestored)
       gl.deleteTexture(texture)
       // Clean up WebGL resources
       gl.deleteBuffer(quadBuffer)
