@@ -727,6 +727,11 @@ export default (canvas, opts) => {
     destroy: () => {
       image.onload = null
       gl.deleteTexture(texture)
+      // The context outlives this globe: an attribute left enabled without its
+      // buffer makes draw calls of the next globe on this canvas fail
+      for (let i = 0; i < gl.getParameter(gl.MAX_VERTEX_ATTRIBS); i++) {
+        gl.disableVertexAttribArray(i)
+      }
       // Clean up WebGL resources
       gl.deleteBuffer(quadBuffer)
       gl.deleteBuffer(arcSegmentBuffer)
