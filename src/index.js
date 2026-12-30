@@ -738,6 +738,12 @@ export default (canvas, opts) => {
 
       // Clean up anchor elements
       anchorManager.r()
+
+      if (canvas.parentNode === wrapper) {
+        if (wrapper.parentNode) wrapper.before(canvas)
+        else canvas.remove()
+      }
+      wrapper.remove()
     },
   }
 }
