@@ -744,6 +744,8 @@ function InlinePlayground() {
               style={
                 {
                   positionAnchor: `--cobe-${m.id}`,
+                  '--label-x': `var(--cobe-${m.id}-x)`,
+                  '--label-y': `var(--cobe-${m.id}-y)`,
                   opacity: `var(--cobe-visible-${m.id}, 0)`,
                   filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
                 } as React.CSSProperties
