@@ -1,2 +1,8 @@
 /** @type {import('next').NextConfig} */
-module.exports = {}
+const nextConfig = {}
+
+module.exports =
+  process.env.NODE_ENV === 'development'
+    ? async (...args) =>
+        (await import('vibegarden/next/config')).withVibegarden(nextConfig)(...args)
+    : nextConfig
